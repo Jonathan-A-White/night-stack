@@ -13,7 +13,7 @@
     "test:changed": "vitest run --changed"
   },
   "dependencies": {
-    "bsv-kit": "github:Jonathan-A-White/bsv-kit#24a5e297c48175fafaefa399772a15f316ab365f",
+    "bsv-kit": "github:Jonathan-A-White/bsv-kit#4dbd874edc1f5d6c151b0980ccaa9fcc60799d6a",
     "dexie": "^4.4.2",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.2.4",
@@ -21,7 +21,7 @@
     "react-is": "^19.2.4",
     "react-router-dom": "^7.14.0",
     "recharts": "^3.8.1",
-    "voice-kit": "github:Jonathan-A-White/voice-kit#d87188227886ec15e7c34f674992f4a63ea69215"
+    "voice-kit": "github:Jonathan-A-White/voice-kit#c5f76b2b7044d00eaecc827a7cbdce5b802768b0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -44,7 +44,7 @@
     "vitest": "^4.1.2"
   },
   "allowScripts": {
-    "github:Jonathan-A-White/bsv-kit#24a5e297c48175fafaefa399772a15f316ab365f": true,
-    "github:Jonathan-A-White/voice-kit#d87188227886ec15e7c34f674992f4a63ea69215": true
+    "github:Jonathan-A-White/bsv-kit#4dbd874edc1f5d6c151b0980ccaa9fcc60799d6a": true,
+    "github:Jonathan-A-White/voice-kit#c5f76b2b7044d00eaecc827a7cbdce5b802768b0": true
   }
 }
