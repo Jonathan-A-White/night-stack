@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { door } from 'bsv-kit/bsv';
 import { grist } from 'bsv-kit/grist';
 import { MILL_KEY, fakePostern } from 'bsv-kit/testing';
@@ -79,5 +79,51 @@ describe('the mill client', () => {
     expect(currentMill()).toBe(conn);
     setMillSource(null);
     expect(currentMill()).toBeNull();
+  });
+});
+
+describe('a server that begins an answer and never finishes it (mw-372pu0v)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A connection whose reply to the matching request has its headers, and a body that never comes. */
+  function connectStalling(stalls: (method: string, url: string) => boolean, status = 200) {
+    const { fake } = connect();
+    const seen = { stalled: false };
+    const fetch: typeof globalThis.fetch = (url, init) => {
+      if (!stalls(init?.method ?? 'GET', String(url))) return fake.fetch(url, init);
+      seen.stalled = true;
+      return Promise.resolve(new Response(new ReadableStream(), { status }));
+    };
+    const conn: MillConnection = { door: new door.Door({ baseUrl: fake.base, key: fake.appKey, fetch }), key: fake.appKey, intervalMs: 1 };
+    return { conn, seen };
+  }
+
+  /** How the wait stands a minute after the silent reply arrived: the error's name, or 'still waiting'. */
+  async function outcomeAfterAMinute(conn: MillConnection, seen: { stalled: boolean }) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let outcome = 'still waiting';
+    askMill(conn, { question: 'x' }).then(
+      () => (outcome = 'answered'),
+      (e: Error) => (outcome = e.name),
+    );
+    await vi.waitFor(() => expect(seen.stalled).toBe(true));
+    await vi.advanceTimersByTimeAsync(60_000);
+    return outcome;
+  }
+
+  it.each([
+    ['the lookup of the mill\'s key', (_method: string, url: string) => url.endsWith('/me')],
+    ['the post of the question', (method: string, url: string) => method === 'POST' && url.endsWith('/messages')],
+    ['the page the answer is read from', (_method: string, url: string) => url.includes('/messages?since=')],
+  ])('ends the tutor\'s wait when %s never finishes', async (_what, stalls) => {
+    const { conn, seen } = connectStalling(stalls);
+    expect(await outcomeAfterAMinute(conn, seen)).toBe('ApiTimeoutError');
+  });
+
+  it('refuses the question when the refusal itself never finishes', async () => {
+    const { conn, seen } = connectStalling((method, url) => method === 'POST' && url.endsWith('/messages'), 403);
+    expect(await outcomeAfterAMinute(conn, seen)).toBe('RefusedError');
   });
 });

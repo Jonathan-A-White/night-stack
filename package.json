@@ -13,7 +13,7 @@
     "test:changed": "vitest run --changed"
   },
   "dependencies": {
-    "bsv-kit": "github:Jonathan-A-White/bsv-kit#4dbd874edc1f5d6c151b0980ccaa9fcc60799d6a",
+    "bsv-kit": "github:Jonathan-A-White/bsv-kit#17f9906520d1cca789d6319609267b13fe1733d0",
     "dexie": "^4.4.2",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.2.4",
@@ -44,7 +44,7 @@
     "vitest": "^4.1.2"
   },
   "allowScripts": {
-    "github:Jonathan-A-White/bsv-kit#4dbd874edc1f5d6c151b0980ccaa9fcc60799d6a": true,
+    "github:Jonathan-A-White/bsv-kit#17f9906520d1cca789d6319609267b13fe1733d0": true,
     "github:Jonathan-A-White/voice-kit#c5f76b2b7044d00eaecc827a7cbdce5b802768b0": true
   }
 }
