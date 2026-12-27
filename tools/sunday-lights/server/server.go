@@ -32,6 +32,10 @@ const Port = 8777
 // RunTimeout bounds one run of the scene.
 const RunTimeout = 2 * time.Minute
 
+// pageLimit is how long the page waits for a run's answer. It is longer than
+// RunTimeout, so the page gives up only when no answer is coming.
+const pageLimit = RunTimeout + 30*time.Second
+
 const busyMessage = "Already setting the lights"
 
 // Options is what a Server needs from outside; tests hand it fakes.
@@ -189,6 +193,9 @@ type indexData struct {
 	Error  bool
 	Run    *reportView
 }
+
+// LimitMS is pageLimit for the page's script, in milliseconds.
+func (indexData) LimitMS() int64 { return pageLimit.Milliseconds() }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()

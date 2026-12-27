@@ -11,7 +11,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -135,6 +137,23 @@ func TestIndexHoldsTheButton(t *testing.T) {
 	}
 	if !strings.Contains(body, "<form") {
 		t.Errorf("the button is not in a form, so it fails without JavaScript")
+	}
+}
+
+// The page stops waiting for a run only after the program itself has.
+func TestRunPageGivesUpAfterTheProgramDoes(t *testing.T) {
+	f := newFixture(t, sundayOutputs())
+	_, body := f.get("/")
+	m := regexp.MustCompile(`<form id="run"[^>]* data-limit-ms="(\d+)"`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatal("the run form carries no data-limit-ms")
+	}
+	ms, err := strconv.ParseInt(m[1], 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ms <= RunTimeout.Milliseconds() {
+		t.Errorf("the page gives up after %d ms, the program only after %d ms", ms, RunTimeout.Milliseconds())
 	}
 }
 

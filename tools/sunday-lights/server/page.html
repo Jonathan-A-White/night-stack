@@ -42,7 +42,7 @@
 <li class="{{if .OK}}ok{{else}}bad{{end}}"><span class="mark">{{if .OK}}✓{{else}}✗{{end}}</span>{{.Name}}: wanted {{.Wanted}}, read {{.Read}}{{if .Reason}}<span class="why">{{.Reason}}</span>{{end}}</li>{{end}}
 </ul>{{else}}<ul class="results" id="results"></ul>{{end}}{{end}}
 
-{{define "index"}}{{template "head"}}<form id="run" method="post" action="/run"><button type="submit" id="go">Set Sunday lights</button></form>
+{{define "index"}}{{template "head"}}<form id="run" method="post" action="/run" data-limit-ms="{{.LimitMS}}"><button type="submit" id="go">Set Sunday lights</button></form>
 <p id="status" role="status" class="{{if .Error}}error{{end}}">{{.Status}}</p>
 <div id="last">{{template "results" .Run}}</div>
 {{template "nav"}}
@@ -73,15 +73,33 @@
     btn.disabled = true;
     status.className = '';
     status.textContent = 'Setting the lights\u2026';
-    fetch('/run', { method: 'POST', headers: { Accept: 'application/json' }, cache: 'no-store' })
-      .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+    // One limit over the headers and the body. The race gives up even on an
+    // iPad too old to abort a request.
+    var abort = window.AbortController ? new AbortController() : null;
+    var late = false;
+    var timer;
+    var limit = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        late = true;
+        if (abort) abort.abort();
+        reject(new Error('no answer'));
+      }, Number(form.getAttribute('data-limit-ms')));
+    });
+    var answer = fetch('/run', { method: 'POST', headers: { Accept: 'application/json' }, cache: 'no-store', signal: abort ? abort.signal : undefined })
+      .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); });
+    Promise.race([answer, limit])
       .then(function (x) {
         if (x.j.error) { status.className = 'error'; status.textContent = x.j.error; }
         else { status.textContent = ''; }
         if (x.j.results) show(x.j);
       })
-      .catch(function () { status.className = 'error'; status.textContent = 'Could not reach the Sunday lights program. Is its window still open?'; })
-      .then(function () { btn.disabled = false; });
+      .catch(function () {
+        status.className = 'error';
+        status.textContent = late
+          ? 'The Sunday lights program has not answered. Look at the lights: they may have changed. Then try again.'
+          : 'Could not reach the Sunday lights program. Is its window still open?';
+      })
+      .then(function () { clearTimeout(timer); btn.disabled = false; });
   });
 })();
 </script>
