@@ -1,5 +1,8 @@
 import type { ExternalWeather, HourlyReading } from '../types';
 
+/** The limit on one weather request, headers and body together. */
+const WEATHER_TIMEOUT_MS = 30_000;
+
 export async function fetchOvernightWeather(
   lat: number,
   lon: number,
@@ -29,10 +32,19 @@ export async function fetchOvernightWeather(
     url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=America/New_York&forecast_days=2`;
   }
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Weather fetch failed: ${res.status}`);
+  // The signal stays in force until the body is read, so a server that sends its
+  // headers and then stops is aborted too.
+  const abort = new AbortController();
+  const limit = setTimeout(() => abort.abort(), WEATHER_TIMEOUT_MS);
+  let data;
+  try {
+    const res = await fetch(url, { signal: abort.signal });
+    if (!res.ok) throw new Error(`Weather fetch failed: ${res.status}`);
+    data = await res.json();
+  } finally {
+    clearTimeout(limit);
+  }
 
-  const data = await res.json();
   const times: string[] = data.hourly.time;
   const temps: number[] = data.hourly.temperature_2m;
   const humidities: number[] = data.hourly.relative_humidity_2m;
