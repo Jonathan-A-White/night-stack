@@ -191,6 +191,9 @@ describe('Evening log: Let the tutor do it', () => {
     await screen.findByText('evening review');
     expect(puts).toHaveBeenCalledTimes(1);
     const saved = (await db.nightLogs.toArray())[0];
+    // no test reaches the weather site (mw-b858s1f), so neither save holds an answer
+    expect(byHandLog.environment.externalWeather).toBeNull();
+    expect(saved.environment.externalWeather).toBeNull();
     expect(strip(saved)).toEqual(strip(byHandLog));
     expect(saved.eveningIntake.lastMealTime).toBe('19:30');
     expect(saved.environment.roomTempF).toBe(67);

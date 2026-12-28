@@ -3,6 +3,15 @@ import '@testing-library/jest-dom/vitest';
 // Mock IndexedDB for Dexie
 import 'fake-indexeddb/auto';
 
+// No test reaches the network (mw-b858s1f): a fetch that no test has replaced
+// rejects at once, naming the address. A test that needs an answer stubs its
+// own. Assigned outright, not through vi, so vi.restoreAllMocks() and
+// vi.unstubAllGlobals() put this back and not the real one.
+globalThis.fetch = (input) => {
+  const address = input instanceof Request ? input.url : String(input);
+  return Promise.reject(new TypeError(`No network in tests: unstubbed fetch of ${address}`));
+};
+
 // jsdom lacks matchMedia (used by useInstallPrompt) and ResizeObserver
 // (used by recharts' ResponsiveContainer). Minimal stubs so full-app
 // component tests can mount every route.
