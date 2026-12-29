@@ -1,4 +1,5 @@
 import type { ExternalWeather, HourlyReading } from '../types';
+import { toLocalDateString } from '../utils';
 
 /** The limit on one weather request, headers and body together. */
 const WEATHER_TIMEOUT_MS = 30_000;
@@ -21,8 +22,8 @@ export async function fetchOvernightWeather(
   // The overnight window spans two calendar days: date → date+1
   const nextDay = new Date(targetDateOnly);
   nextDay.setDate(nextDay.getDate() + 1);
-  const startDate = date || today.toISOString().slice(0, 10);
-  const endDate = nextDay.toISOString().slice(0, 10);
+  const startDate = date || toLocalDateString(today);
+  const endDate = toLocalDateString(nextDay);
 
   let url: string;
   if (isPast) {

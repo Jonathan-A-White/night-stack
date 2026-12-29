@@ -7,6 +7,7 @@ import { fetchOvernightWeather } from './weather';
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 /** A server that accepts the request and stays silent. */
@@ -93,5 +94,43 @@ describe('fetchOvernightWeather gives up after 30 s (mw-besdfil)', () => {
       { hour: '2026-09-04T07:00', value: 75 },
     ]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('fetchOvernightWeather names the local calendar days (mw-hdg9lue)', () => {
+  /**
+   * The archive address asked for '2026-09-03' with the local zone set to
+   * `zone`. Node re-reads TZ when it is assigned, so the zone is set here and
+   * the case holds whatever zone the run itself is in.
+   */
+  async function archiveAddressIn(zone: string, minutesBehindUtc: number) {
+    vi.stubEnv('TZ', zone);
+    // Proves the zone took, or the case would pass by the run's own zone.
+    expect(new Date(2026, 8, 3).getTimezoneOffset()).toBe(minutesBehindUtc);
+    let asked = '';
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked = url;
+      return new Response(
+        JSON.stringify({
+          hourly: { time: [], temperature_2m: [], relative_humidity_2m: [] },
+        }),
+      );
+    });
+    await fetchOvernightWeather(40, -74, '2026-09-03');
+    return asked;
+  }
+
+  it('asks east of UTC for the evening and the day after it', async () => {
+    const url = new URL(await archiveAddressIn('Europe/Paris', -120));
+
+    expect(url.host).toBe('archive-api.open-meteo.com');
+    expect(url.searchParams.get('start_date')).toBe('2026-09-03');
+    expect(url.searchParams.get('end_date')).toBe('2026-09-04');
+  });
+
+  it('asks west of UTC for the same address as before', async () => {
+    expect(await archiveAddressIn('America/New_York', 240)).toBe(
+      'https://archive-api.open-meteo.com/v1/archive?latitude=40&longitude=-74&hourly=temperature_2m,relative_humidity_2m&temperature_unit=fahrenheit&timezone=America/New_York&start_date=2026-09-03&end_date=2026-09-04',
+    );
   });
 });
